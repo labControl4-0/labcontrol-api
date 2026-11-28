@@ -7,9 +7,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using LabControlApi.Data;
-using LabControlApi.DTOs.Push;
 using LabControlApi.Models;
-using LabControlApi.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -182,7 +180,6 @@ namespace LabControlApi.Services
                 // 4. Processamento no Banco de Dados
                 using var scope = _serviceProvider.CreateScope();
                 var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                var pushService = scope.ServiceProvider.GetRequiredService<IPushNotificationService>();
 
                 // Validar se a máquina existe e obter o UserId do proprietário da planta
                 var machine = await dbContext.Machines
@@ -261,7 +258,7 @@ namespace LabControlApi.Services
                 _logger.LogInformation("MQTT: Telemetria da máquina {MachineName} persistida com sucesso.", machine.Name);
 
                 // 6. Avaliação de Limiares de Alertas e Disparo de Push
-                await CheckAlertsAndTriggerPushAsync(machine, metric, dbContext, pushService);
+                await CheckAlertsAndTriggerPushAsync(machine, metric, dbContext);
             }
             catch (Exception ex)
             {
@@ -272,8 +269,7 @@ namespace LabControlApi.Services
         private async Task CheckAlertsAndTriggerPushAsync(
             Machine machine,
             MachineMetric metric,
-            AppDbContext dbContext,
-            IPushNotificationService pushService)
+            AppDbContext dbContext)
         {
             var triggeredAlerts = new List<(string EventType, string Message)>();
 
@@ -333,32 +329,13 @@ namespace LabControlApi.Services
                 };
 
                 dbContext.MachineEvents.Add(machineEvent);
+                // Same push pipeline as events created through the API (ExpoPushWorker delivers it)
+                await PushOutbox.EnqueueAsync(dbContext, machineEvent);
                 await dbContext.SaveChangesAsync();
 
                 _logger.LogWarning("ALERTA DETECTADO: {EventType} na máquina {MachineName}. Mensagem: {Message}",
                     alert.EventType, machine.Name, alert.Message);
 
-                // Disparar Push Notification para o usuário dono da planta
-                if (machine.Plant != null)
-                {
-                    var pushDto = new SendPushNotificationDto
-                    {
-                        Title = $"⚠️ Alerta: {machine.Name}",
-                        Message = alert.Message,
-                        Category = "ALERTA",
-                        AvisoId = machineEvent.Id,
-                        Origin = "MQTT-Telemetry-Monitor",
-                        AdditionalData = new
-                        {
-                            machineId = machine.Id,
-                            machineName = machine.Name,
-                            eventType = alert.EventType,
-                            plantId = machine.PlantId
-                        }
-                    };
-
-                    await pushService.SendPushToUserAsync(machine.Plant.UserId, pushDto);
-                }
             }
         }
 
