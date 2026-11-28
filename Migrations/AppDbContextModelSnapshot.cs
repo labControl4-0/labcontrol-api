@@ -230,6 +230,49 @@ namespace LabControlApi.Migrations
                     b.ToTable("Sectors");
                 });
 
+            modelBuilder.Entity("LabControlApi.Models.SyncOperationLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ClientOperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("EntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ResponsePayloadJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProcessedAt");
+
+                    b.HasIndex("UserId", "ClientOperationId")
+                        .IsUnique();
+
+                    b.ToTable("SyncOperationLogs");
+                });
+
             modelBuilder.Entity("LabControlApi.Models.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -273,6 +316,44 @@ namespace LabControlApi.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("LabControlApi.Models.UserDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeviceName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DeviceToken")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Platform")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviceToken");
+
+                    b.HasIndex("UserId", "DeviceToken")
+                        .IsUnique();
+
+                    b.ToTable("UserDevices");
                 });
 
             modelBuilder.Entity("LabControlApi.Models.Machine", b =>
@@ -337,6 +418,28 @@ namespace LabControlApi.Migrations
                     b.Navigation("Plant");
                 });
 
+            modelBuilder.Entity("LabControlApi.Models.SyncOperationLog", b =>
+                {
+                    b.HasOne("LabControlApi.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("LabControlApi.Models.UserDevice", b =>
+                {
+                    b.HasOne("LabControlApi.Models.User", "User")
+                        .WithMany("Devices")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("LabControlApi.Models.Machine", b =>
                 {
                     b.Navigation("MachineEvents");
@@ -358,6 +461,8 @@ namespace LabControlApi.Migrations
 
             modelBuilder.Entity("LabControlApi.Models.User", b =>
                 {
+                    b.Navigation("Devices");
+
                     b.Navigation("Plants");
                 });
 #pragma warning restore 612, 618
