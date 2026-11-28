@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using LabControlApi.Data;
 using LabControlApi.Models;
 using LabControlApi.Repositories.Interfaces;
+using LabControlApi.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace LabControlApi.Repositories
@@ -34,6 +35,8 @@ namespace LabControlApi.Repositories
         public async Task<MachineEvent> AddAsync(MachineEvent machineEvent)
         {
             _context.MachineEvents.Add(machineEvent);
+            await PushOutbox.EnqueueAsync(_context, machineEvent);
+
             await _context.SaveChangesAsync();
             return machineEvent;
         }

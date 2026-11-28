@@ -15,6 +15,8 @@ namespace LabControlApi.Data
         public DbSet<MachineEvent> MachineEvents { get; set; }
         public DbSet<UserDevice> UserDevices { get; set; }
         public DbSet<SyncOperationLog> SyncOperationLogs { get; set; }
+        public DbSet<PushDevice> PushDevices { get; set; }
+        public DbSet<PushDelivery> PushDeliveries { get; set; }
 
 		protected override void OnModelCreating(ModelBuilder modelBuilder)
 		{
@@ -81,8 +83,10 @@ namespace LabControlApi.Data
             modelBuilder.Entity<UserDevice>(entity =>
             {
                 entity.HasKey(ud => ud.Id);
-                entity.HasIndex(ud => new { ud.UserId, ud.DeviceToken }).IsUnique();
-                entity.HasIndex(ud => ud.DeviceToken);
+                // A push token identifies one app installation, which belongs to one account at a time
+                entity.HasIndex(ud => ud.DeviceToken).IsUnique();
+                entity.HasIndex(ud => ud.RegistrationId).IsUnique();
+                entity.HasIndex(ud => ud.UserId);
                 entity.HasOne(ud => ud.User)
                       .WithMany(u => u.Devices)
                       .HasForeignKey(ud => ud.UserId)
@@ -105,6 +109,19 @@ namespace LabControlApi.Data
                 .WithOne(m => m.Sector)
                 .HasForeignKey(m => m.SectorId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<PushDevice>(entity =>
+            {
+                entity.HasKey(device => device.Token);
+                entity.HasIndex(device => device.UserId);
+                entity.HasIndex(device => device.RegistrationId).IsUnique();
+                entity.HasOne<User>().WithMany().HasForeignKey(device => device.UserId);
+            });
+
+            modelBuilder.Entity<PushDelivery>(entity =>
+            {
+                entity.HasIndex(delivery => new { delivery.Outcome, delivery.NextAttemptAt });
+            });
 
             modelBuilder.ApplyConfiguration<Sector>(new ModelConfiguration());
 		}
