@@ -83,8 +83,10 @@ namespace LabControlApi.Data
             modelBuilder.Entity<UserDevice>(entity =>
             {
                 entity.HasKey(ud => ud.Id);
-                entity.HasIndex(ud => new { ud.UserId, ud.DeviceToken }).IsUnique();
-                entity.HasIndex(ud => ud.DeviceToken);
+                // A push token identifies one app installation, which belongs to one account at a time
+                entity.HasIndex(ud => ud.DeviceToken).IsUnique();
+                entity.HasIndex(ud => ud.RegistrationId).IsUnique();
+                entity.HasIndex(ud => ud.UserId);
                 entity.HasOne(ud => ud.User)
                       .WithMany(u => u.Devices)
                       .HasForeignKey(ud => ud.UserId)

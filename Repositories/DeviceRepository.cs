@@ -48,10 +48,18 @@ namespace LabControlApi.Repositories
         public async Task<UserDevice> AddOrUpdateAsync(UserDevice device)
         {
             var existing = await _context.UserDevices
-                .FirstOrDefaultAsync(d => d.UserId == device.UserId && d.DeviceToken == device.DeviceToken);
+                .FirstOrDefaultAsync(d => d.DeviceToken == device.DeviceToken);
 
             if (existing != null)
             {
+                // Same installation signed in with another account: it now belongs to the new user
+                if (existing.UserId != device.UserId)
+                {
+                    existing.UserId = device.UserId;
+                    existing.RegistrationId = Guid.NewGuid();
+                    existing.DeviceName = null;
+                }
+
                 existing.IsActive = true;
                 existing.Platform = device.Platform ?? existing.Platform;
                 existing.DeviceName = device.DeviceName ?? existing.DeviceName;
