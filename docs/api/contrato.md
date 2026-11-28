@@ -57,9 +57,11 @@
 | Método | Rota | Descrição |
 | :--- | :--- | :--- |
 | `GET` | `/api/devices` | Lista dispositivos móveis do usuário autenticado |
-| `POST` | `/api/devices` | Registra/atualiza Expo Push Token do aparelho |
-| `DELETE` | `/api/devices?token=...` | Desvincula e inativa token |
+| `POST` | `/api/devices` | Registra/atualiza Expo Push Token do aparelho (`{ pushToken }` ou `{ deviceToken }`) |
+| `DELETE` | `/api/devices?token=...` ou corpo `{ pushToken }` | Desvincula e inativa token (idempotente) |
 | `POST` | `/api/devices/test-push` | Dispara notificação push de teste para o celular |
+
+Detalhes do fluxo unificado de push (fila, categorias, resultados): [`push.md`](push.md).
 
 ### 📊 7. Dashboard e Indicadores (`/api/dashboard`) - [BE-09]
 | Método | Rota | Descrição |
