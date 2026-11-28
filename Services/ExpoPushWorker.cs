@@ -72,9 +72,9 @@ public class ExpoPushWorker(
     private static async Task<bool> ProcessDelivery(
         AppDbContext db, HttpClient client, PushDelivery item, CancellationToken ct)
     {
-        var token = await db.PushDevices.Where(device =>
-                device.RegistrationId == item.RegistrationId && device.UserId == item.UserId)
-            .Select(device => device.Token).SingleOrDefaultAsync(ct);
+        var token = await db.UserDevices.Where(device =>
+                device.RegistrationId == item.RegistrationId && device.UserId == item.UserId && device.IsActive)
+            .Select(device => device.DeviceToken).SingleOrDefaultAsync(ct);
         var evt = await db.MachineEvents.AsNoTracking()
             .Where(e => e.Id == item.EventId && e.Machine.Plant.UserId == item.UserId)
             .SingleOrDefaultAsync(ct);
@@ -162,8 +162,10 @@ public class ExpoPushWorker(
                 && details.TryGetProperty("error", out var code) ? code.GetString() : null;
             if (error == "DeviceNotRegistered")
             {
-                await db.PushDevices.Where(device => device.RegistrationId == item.RegistrationId)
-                    .ExecuteDeleteAsync(ct);
+                await db.UserDevices.Where(device => device.RegistrationId == item.RegistrationId)
+                    .ExecuteUpdateAsync(update => update
+                        .SetProperty(device => device.IsActive, false)
+                        .SetProperty(device => device.UpdatedAt, DateTime.UtcNow), ct);
                 item.Outcome = "device_not_registered";
             }
             else if (error == "MessageRateExceeded" && item.TicketId == null)
