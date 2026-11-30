@@ -30,3 +30,7 @@ obj/
 # Ignore other system files
 .DS_Store
 Thumbs.db
+
+# Segredos e dados locais (achado SEC-01: nunca versionar)
+.env
+*.sql
