@@ -13,6 +13,7 @@ namespace LabControlApi.Data
         public DbSet<Machine> Machines { get; set; }
         public DbSet<MachineMetric> MachineMetrics { get; set; }
         public DbSet<MachineEvent> MachineEvents { get; set; }
+        public DbSet<Device> Devices { get; set; }
 
 		protected override void OnModelCreating(ModelBuilder modelBuilder)
 		{
@@ -74,6 +75,21 @@ namespace LabControlApi.Data
             {
                 entity.HasKey(me => me.Id);
                 entity.HasIndex(me => me.MachineId);
+            });
+
+            modelBuilder.Entity<Device>(entity =>
+            {
+                entity.HasKey(d => d.Id);
+                entity.Property(d => d.PushToken).IsRequired().HasMaxLength(255);
+                entity.Property(d => d.Platform).IsRequired().HasMaxLength(16);
+                // Um token é um aparelho: no máximo um registro por token.
+                entity.HasIndex(d => d.PushToken).IsUnique();
+                entity.HasIndex(d => d.UserId);
+
+                entity.HasOne(d => d.User)
+                      .WithMany()
+                      .HasForeignKey(d => d.UserId)
+                      .OnDelete(DeleteBehavior.Cascade);
             });
 
             modelBuilder.Entity<Sector>()

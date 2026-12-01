@@ -7,6 +7,7 @@ using LabControlApi.DTOs.MachineEvent;
 using LabControlApi.Models;
 using LabControlApi.Repositories.Interfaces;
 using LabControlApi.Services.Interfaces;
+using LabControlApi.Services.Push;
 
 namespace LabControlApi.Services
 {
@@ -15,12 +16,18 @@ namespace LabControlApi.Services
         private readonly IMachineEventRepository _eventRepository;
         private readonly IMachineRepository _machineRepository;
         private readonly IPlantRepository _plantRepository;
+        private readonly IPushNotificationQueue _pushQueue;
 
-        public MachineEventService(IMachineEventRepository eventRepository, IMachineRepository machineRepository, IPlantRepository plantRepository)
+        public MachineEventService(
+            IMachineEventRepository eventRepository,
+            IMachineRepository machineRepository,
+            IPlantRepository plantRepository,
+            IPushNotificationQueue pushQueue)
         {
             _eventRepository = eventRepository;
             _machineRepository = machineRepository;
             _plantRepository = plantRepository;
+            _pushQueue = pushQueue;
         }
 
         public async Task<IEnumerable<MachineEventResponseDto>> GetEvents(Guid machineId, Guid userId)
@@ -59,6 +66,17 @@ namespace LabControlApi.Services
             };
 
             var newEvent = await _eventRepository.AddAsync(machineEvent);
+
+            // Avisa os aparelhos do dono da planta, em segundo plano: o push
+            // nunca atrasa nem derruba a criação do evento.
+            _pushQueue.Enqueue(new MachineEventPush(
+                newEvent.Id,
+                machine.Id,
+                plant.Id,
+                plant.UserId,
+                string.IsNullOrWhiteSpace(machine.Name) ? "máquina" : machine.Name,
+                newEvent.EventType,
+                newEvent.Message));
 
             return new MachineEventResponseDto
             {

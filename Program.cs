@@ -45,6 +45,14 @@ builder.Services.AddScoped<IMachineMetricService, MachineMetricService>();
 builder.Services.AddScoped<IMachineEventRepository, MachineEventRepository>();
 builder.Services.AddScoped<IMachineEventService, MachineEventService>();
 
+// Aparelhos e notificações push (BE-07)
+builder.Services.AddScoped<IDeviceRepository, DeviceRepository>();
+builder.Services.AddScoped<IDeviceService, DeviceService>();
+builder.Services.AddSingleton<LabControlApi.Services.Push.IPushNotificationQueue, LabControlApi.Services.Push.PushNotificationQueue>();
+builder.Services.AddScoped<LabControlApi.Services.Push.IExpoPushSender, LabControlApi.Services.Push.ExpoPushSender>();
+builder.Services.AddHostedService<LabControlApi.Services.Push.PushNotificationWorker>();
+builder.Services.AddHttpClient("expo", client => client.Timeout = TimeSpan.FromSeconds(15));
+
 builder.Services.AddScoped<LabControlApi.Services.Interfaces.IChatService, LabControlApi.Services.ChatService>();
 builder.Services.AddHttpClient("gemini");
 
